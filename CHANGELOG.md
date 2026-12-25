@@ -5,6 +5,7 @@ Wijzigingen van het deelproduct Bestellen, per versie. Formaat: [Keep a Changelo
 ## [Unreleased]
 
 ### Gewijzigd
+- `CLAUDE.md` verwijst naar de gezamenlijke regels in `fcd/CLAUDE.md`.
 - De frontend (nginx) antwoordt alleen op de eigen hostnamen (127.0.0.1, localhost en bestellen-frontend; anders 421) en de eigen origin (anders 403). De stubs antwoorden alleen op 127.0.0.1, localhost en hun containernaam (anders 421).
 
 ## [1.0.0] - 2026-11-21
