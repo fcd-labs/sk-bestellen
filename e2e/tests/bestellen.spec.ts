@@ -84,3 +84,16 @@ test.describe('Intent Bestellen', () => {
     }
   });
 });
+
+test('the frontend answers on its own host names and its own origin', async ({ request, baseURL }) => {
+  const other = { Host: 'other.example:8080', Origin: 'http://other.example:8080' };
+  for (const path of ['/', '/api/menu']) {
+    expect((await request.get(path, { headers: other })).status(), path).toBe(421);
+  }
+  for (const origin of ['http://other.example', 'null', 'http://127.0.0.1:1']) {
+    const response = await request.post('/api/orders', { headers: { Origin: origin }, data: {} });
+    expect(response.status(), origin).toBe(403);
+  }
+  const own = await request.get('/api/menu', { headers: { Origin: new URL(baseURL!).origin } });
+  expect(own.status()).toBe(200);
+});

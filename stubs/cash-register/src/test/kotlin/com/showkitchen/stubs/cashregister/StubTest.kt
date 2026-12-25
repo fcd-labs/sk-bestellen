@@ -1,10 +1,12 @@
 package com.showkitchen.stubs.cashregister
 
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -146,5 +148,26 @@ class StubTest {
 
             assertEquals(HttpStatusCode.BadRequest, tooLarge.status)
             assertEquals(HttpStatusCode.BadRequest, notJson.status)
+        }
+
+    @Test
+    fun `answers only on its own host names`() =
+        testApplication {
+            setUp()
+
+            for (name in listOf("127.0.0.1:8091", "localhost:8091", "stub-$RECEIVER:8080")) {
+                assertEquals(HttpStatusCode.OK, client.get("/orders") { header(HttpHeaders.Host, name) }.status, name)
+            }
+            for (name in listOf("other.example", "other.example:8080", "localhost.other.example")) {
+                assertEquals(421, client.get("/orders") { header(HttpHeaders.Host, name) }.status.value, name)
+            }
+            val order =
+                client.post("/orders") {
+                    header(HttpHeaders.Host, "other.example")
+                    contentType(ContentType.Application.Json)
+                    setBody(order())
+                }
+            assertEquals(421, order.status.value)
+            assertEquals(0, Json.mapper.readTree(client.get("/orders").bodyAsText()).size())
         }
 }

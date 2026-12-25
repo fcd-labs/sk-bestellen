@@ -5,12 +5,15 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.contentType
+import io.ktor.server.request.host
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
@@ -28,6 +31,9 @@ import java.util.UUID
 const val RECEIVER = "bar"
 
 private const val MAX_BODY_BYTES = 64 * 1024
+
+/** The names of this stub: on this machine, and the container name inside the Docker network. */
+private val HOST_NAMES = setOf("127.0.0.1", "localhost", "stub-$RECEIVER")
 
 fun main() {
     val port = System.getenv("PORT")?.toInt() ?: 8080
@@ -70,6 +76,13 @@ fun Application.stub(
         exception<Throwable> { call, e ->
             log.error("Unexpected error", e)
             call.respondProblem(HttpStatusCode.InternalServerError, "Internal error", null)
+        }
+    }
+
+    intercept(ApplicationCallPipeline.Plugins) {
+        if (call.request.host().lowercase() !in HOST_NAMES) {
+            call.respondProblem(HttpStatusCode(421, "Misdirected Request"), "Unknown host", null)
+            finish()
         }
     }
 
